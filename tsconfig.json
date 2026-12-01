@@ -1,12 +1,12 @@
 {
-  "compilerOptions": {
-    "module": "nodenext",
-    "noEmit": true
-  },
-  "include": [
-    "src",
-    "examples",
-    "test",
-    "bench"
-  ]
+    "compilerOptions": {
+        "module": "nodenext",
+        "noEmit": true
+    },
+    "include": [
+        "src",
+        "examples",
+        "test",
+        "bench"
+    ]
 }
