@@ -10,9 +10,18 @@ class SendEmail extends Job<{ to: string; }> {
     }
 }
 
+class NoName extends Job<{ to: string; }> {
+    async handle() { }
+}
+
+
 test('PayloadOf extracts the payload type from a job class', () => {
     const ok: PayloadOf<typeof SendEmail> = { to: 'a@b.com' };
 
     // @ts-expect-error
     const bad: PayloadOf<typeof SendEmail> = { to: 123 };
+
+
+    // @ts-expect-error
+    type Rejected = PayloadOf<typeof NoName>;
 });

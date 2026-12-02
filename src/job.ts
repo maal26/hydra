@@ -7,4 +7,9 @@ export abstract class Job<TPayload extends JsonValue = JsonValue> {
     attempts?(context: { payload: TPayload; }): number;
 }
 
-export type PayloadOf<J> = J extends new () => Job<infer P> ? P : never;
+export type JobClass<TPayload extends JsonValue = JsonValue> = {
+    jobName: string;
+    new(): Job<TPayload>;
+};
+
+export type PayloadOf<J extends JobClass> = J extends new () => Job<infer P> ? P : never;
