@@ -1,6 +1,3 @@
--- Column order follows tuple layout, not meaning: fixed-width NOT NULL columns
--- first (8, 4, then 2 bytes), nullable fixed-width next, text and jsonb last.
-
 CREATE TABLE workers (
     id           bigint      GENERATED ALWAYS AS IDENTITY PRIMARY KEY,
     started_at   timestamptz NOT NULL DEFAULT now(),
