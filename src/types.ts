@@ -11,3 +11,7 @@ export type JobContext = {
     attempt: number;
     signal: AbortSignal;
 };
+
+export type AddContext<TPayload extends JsonValue> = {
+    payload: TPayload;
+};
