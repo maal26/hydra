@@ -1,0 +1,30 @@
+services:
+    postgres:
+        image: postgres:18
+        container_name: hydra-pg
+        environment:
+            POSTGRES_USER: hydra
+            POSTGRES_PASSWORD: hydra
+            POSTGRES_DB: hydra
+        ports:
+            - "5432:5432"
+        volumes:
+            - pgdata:/var/lib/postgresql
+            - ./db/schema.sql:/docker-entrypoint-initdb.d/schema.sql:ro
+        healthcheck:
+            test: ["CMD-SHELL", "pg_isready -U hydra -d hydra"]
+            interval: 2s
+            timeout: 3s
+            retries: 10
+
+    adminer:
+        image: adminer
+        container_name: hydra-adminer
+        ports:
+            - "8080:8080"
+        depends_on:
+            postgres:
+                condition: service_healthy
+
+volumes:
+    pgdata:
