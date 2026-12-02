@@ -4,7 +4,13 @@
     "description": "",
     "main": "index.js",
     "scripts": {
-        "test": "echo \"Error: no test specified\" && exit 1"
+        "db:up": "docker compose up -d --wait",
+        "db:down": "docker compose down",
+        "db:reset": "docker compose down -v && docker compose up -d --wait",
+        "dev": "node --watch --env-file=.env examples/app.ts",
+        "typecheck": "tsc",
+        "test": "node --env-file=.env --test \"test/**/*.test.ts\"",
+        "bench": "node --env-file=.env bench/throughput.ts"
     },
     "keywords": [],
     "author": "",
