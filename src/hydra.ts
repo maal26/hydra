@@ -1,4 +1,6 @@
 import { Pool } from "pg";
+import { JobRegistry } from "./registry.ts";
+import type { JobClass } from "./job.ts";
 
 type ConnectionOptions =
     | { connectionString: string; pool?: never; }
@@ -9,6 +11,7 @@ export type HydraOptions = ConnectionOptions;
 export class Hydra {
     private readonly pool: Pool;
     private readonly ownsPool: boolean;
+    private readonly registry = new JobRegistry();
 
     constructor(options: HydraOptions) {
         if (options.pool) {
@@ -24,5 +27,9 @@ export class Hydra {
         if (this.ownsPool) {
             await this.pool.end();
         }
+    }
+
+    register(job: JobClass): void {
+        this.registry.register(job);
     }
 }
