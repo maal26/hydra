@@ -1,3 +1,9 @@
-const attempts: number = 3
-const name: string = 42
-console.log(attempts, name)
+const jobs = new Map<string, number>()
+const attempts = jobs.get('send-email')
+
+if (attempts === undefined) {
+    throw new Error('job not registered')
+}
+
+const total: number = attempts
+console.log(total)

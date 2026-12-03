@@ -8,12 +8,15 @@ type ConnectionOptions =
     | { pool: Pool; connectionString?: never; };
 
 
-type Defaults = {
+type JobConfig = {
     queue: string;
     priority: number;
     attempts: number;
-    backoff: Duration[];
     timeout: Duration;
+};
+
+type Defaults = JobConfig & {
+    backoff: Duration[];
 };
 
 const DEFAULTS: Defaults = {
@@ -28,6 +31,11 @@ export type HydraOptions = ConnectionOptions & {
     defaults?: Partial<Defaults>;
 };
 
+type Schedule =
+    | { delay?: Duration; runAt?: never; }
+    | { runAt?: Date; delay?: never; };
+
+export type AddOptions = Schedule & Partial<JobConfig>;
 
 export class Hydra {
     private readonly pool: Pool;
