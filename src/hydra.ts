@@ -1,6 +1,6 @@
 import { Pool } from 'pg';
 import { JobRegistry } from './registry.ts';
-import type { JobClass } from './job.ts';
+import type { JobClass, PayloadOf } from './job.ts';
 import type { Duration } from './duration.ts';
 
 type ConnectionOptions =
@@ -68,5 +68,20 @@ export class Hydra {
 
     register(job: JobClass): void {
         this.registry.register(job);
+    }
+
+    private resolve<J extends JobClass>(
+        job: J,
+        payload: PayloadOf<J>,
+        options: AddOptions,
+    ): JobConfig {
+        const context = { payload };
+
+        return {
+            queue: options.queue ?? job.queue?.(context) ?? this.defaults.queue,
+            priority: options.priority ?? job.priority?.(context) ?? this.defaults.priority,
+            attempts: options.attempts ?? job.attempts?.(context) ?? this.defaults.attempts,
+            timeout: options.timeout ?? job.timeout?.(context) ?? this.defaults.timeout,
+        };
     }
 }
