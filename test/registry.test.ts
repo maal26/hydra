@@ -27,7 +27,7 @@ test('returns undefined for an unknown name', () => {
     assert.equal(new JobRegistry().get('nope'), undefined);
 });
 
-test('registering the same class twice is not allowed', () => {
+test('registering the same class twice is allowed', () => {
     const registry = new JobRegistry();
 
     registry.register(SendEmail);

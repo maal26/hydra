@@ -10,7 +10,7 @@ export class JobRegistry {
             return;
         }
 
-        if (existing !== job) {
+        if (existing) {
             throw new Error(`Job name "${job.jobName}" is already registered by another class`);
         }
 
