@@ -2,22 +2,13 @@
     "compilerOptions": {
         "target": "esnext",
         "module": "nodenext",
-        "lib": [
-            "esnext"
-        ],
-        "types": [
-            "node"
-        ],
+        "lib": ["esnext"],
+        "types": ["node"],
         "strict": true,
         "noEmit": true,
         "allowImportingTsExtensions": true,
         "verbatimModuleSyntax": true,
         "erasableSyntaxOnly": true
     },
-    "include": [
-        "src",
-        "examples",
-        "test",
-        "bench"
-    ]
+    "include": ["src", "examples", "test", "bench"]
 }

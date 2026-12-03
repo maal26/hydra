@@ -4,7 +4,7 @@ export type JsonValue =
     | boolean
     | null
     | JsonValue[]
-    | { [key: string]: JsonValue; };
+    | { [key: string]: JsonValue };
 
 export type JobContext = {
     jobId: string;

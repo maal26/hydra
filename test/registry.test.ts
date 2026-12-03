@@ -1,18 +1,18 @@
-import test from "node:test";
-import assert from "node:assert/strict";
-import { Job } from "../src/job.ts";
-import { JobRegistry } from "../src/registry.ts";
+import test from 'node:test';
+import assert from 'node:assert/strict';
+import { Job } from '../src/job.ts';
+import { JobRegistry } from '../src/registry.ts';
 
-class SendEmail extends Job<{ to: string; }> {
+class SendEmail extends Job<{ to: string }> {
     static jobName = 'send-email';
 
-    async handle() { }
+    async handle() {}
 }
 
-class Impostor extends Job<{ to: string; }> {
+class Impostor extends Job<{ to: string }> {
     static jobName = 'send-email';
 
-    async handle() { }
+    async handle() {}
 }
 
 test('finds a registered job by name', () => {

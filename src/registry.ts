@@ -1,4 +1,4 @@
-import type { JobClass } from "./job.ts";
+import type { JobClass } from './job.ts';
 
 export class JobRegistry {
     private readonly jobs = new Map<string, JobClass>();

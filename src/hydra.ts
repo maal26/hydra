@@ -1,12 +1,11 @@
-import { Pool } from "pg";
-import { JobRegistry } from "./registry.ts";
-import type { JobClass } from "./job.ts";
-import type { Duration } from "./duration.ts";
+import { Pool } from 'pg';
+import { JobRegistry } from './registry.ts';
+import type { JobClass } from './job.ts';
+import type { Duration } from './duration.ts';
 
 type ConnectionOptions =
-    | { connectionString: string; pool?: never; }
-    | { pool: Pool; connectionString?: never; };
-
+    | { connectionString: string; pool?: never }
+    | { pool: Pool; connectionString?: never };
 
 type JobConfig = {
     queue: string;
@@ -24,16 +23,14 @@ const DEFAULTS: Defaults = {
     priority: 5,
     attempts: 3,
     backoff: ['10s', '1m', '5m'],
-    timeout: '2m'
+    timeout: '2m',
 };
 
 export type HydraOptions = ConnectionOptions & {
     defaults?: Partial<Defaults>;
 };
 
-type Schedule =
-    | { delay?: Duration; runAt?: never; }
-    | { runAt?: Date; delay?: never; };
+type Schedule = { delay?: Duration; runAt?: never } | { runAt?: Date; delay?: never };
 
 export type AddOptions = Schedule & Partial<JobConfig>;
 

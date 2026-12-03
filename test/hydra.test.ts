@@ -1,6 +1,6 @@
-import test from "node:test";
-import { Pool } from "pg";
-import { Hydra, type AddOptions } from "../src/hydra.ts";
+import test from 'node:test';
+import { Pool } from 'pg';
+import { Hydra, type AddOptions } from '../src/hydra.ts';
 
 test('Hydra accepts a connection string or a pool, never both', async () => {
     const pool = new Pool();
