@@ -9,6 +9,8 @@
         "db:reset": "docker compose down -v && docker compose up -d --wait",
         "dev": "node --watch --env-file=.env examples/app.ts",
         "typecheck": "tsc",
+        "format": "biome format --write",
+        "format:check": "biome format",
         "test": "node --env-file=.env --test \"test/**/*.test.ts\"",
         "bench": "node --env-file=.env bench/throughput.ts"
     },
@@ -20,6 +22,7 @@
         "pg": "^8.23.1"
     },
     "devDependencies": {
+        "@biomejs/biome": "2.6.9",
         "@types/node": "^26.6.11",
         "@types/pg": "^8.23.1",
         "typescript": "^7.0.2"
