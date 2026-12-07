@@ -1,7 +1,8 @@
 import { Pool } from 'pg';
 import { JobRegistry } from './registry.ts';
 import type { JobClass, PayloadOf } from './job.ts';
-import type { Duration } from './duration.ts';
+import { toMs, type Duration } from './duration.ts';
+import { Store } from './store.ts';
 
 type ConnectionOptions =
     | { connectionString: string; pool?: never }
@@ -39,6 +40,7 @@ export class Hydra {
     private readonly ownsPool: boolean;
     private readonly defaults: Defaults;
     private readonly registry = new JobRegistry();
+    private readonly store: Store;
 
     constructor(options: HydraOptions) {
         if (options.pool) {
@@ -48,6 +50,8 @@ export class Hydra {
             this.pool = new Pool({ connectionString: options.connectionString });
             this.ownsPool = true;
         }
+
+        this.store = new Store(this.pool);
 
         const defaults = options.defaults ?? {};
 
@@ -68,6 +72,21 @@ export class Hydra {
 
     register(job: JobClass): void {
         this.registry.register(job);
+    }
+
+    async add<J extends JobClass>(job: J, payload: PayloadOf<J>, options: AddOptions = {}) {
+        const config = this.resolve(job, payload, options);
+
+        return this.store.insertJob({
+            name: job.jobName,
+            queue: config.queue,
+            priority: config.priority,
+            maxAttempts: config.attempts,
+            timeoutMs: toMs(config.timeout),
+            payload,
+            runAt: options.runAt ?? null,
+            delayMs: options.delay === undefined ? 0 : toMs(options.delay),
+        });
     }
 
     private resolve<J extends JobClass>(
