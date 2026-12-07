@@ -10,6 +10,8 @@ export type NewJob = {
     payload: JsonValue;
     runAt: Date | null;
     delayMs: number;
+    uniqueKey: string | null;
+    uniqueUntil: 'started' | 'finished' | null;
 };
 
 export class Store {
@@ -19,11 +21,12 @@ export class Store {
         this.pool = pool;
     }
 
-    async insertJob(job: NewJob): Promise<string> {
+    async insertJob(job: NewJob): Promise<string | null> {
         const result = await this.pool.query<{ id: string }>(
             `
-            INSERT INTO jobs (name, queue, priority, max_attempts, timeout_ms, payload, run_at)
-            VALUES ($1, $2, $3, $4, $5, $6, COALESCE($7, now() + $8 * interval '1 millisecond'))
+            INSERT INTO jobs (name, queue, priority, max_attempts, timeout_ms, payload, run_at, unique_key, unique_until)
+            VALUES ($1, $2, $3, $4, $5, $6, COALESCE($7, now() + $8 * interval '1 millisecond'), $9, $10)
+            ON CONFLICT DO NOTHING
             RETURNING id
         `,
             [
@@ -35,9 +38,11 @@ export class Store {
                 JSON.stringify(job.payload),
                 job.runAt,
                 job.delayMs,
+                job.uniqueKey,
+                job.uniqueUntil,
             ],
         );
 
-        return result.rows[0].id;
+        return result.rows[0]?.id ?? null;
     }
 }

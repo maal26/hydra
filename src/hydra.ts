@@ -33,7 +33,9 @@ export type HydraOptions = ConnectionOptions & {
 
 type Schedule = { delay?: Duration; runAt?: never } | { runAt?: Date; delay?: never };
 
-export type AddOptions = Schedule & Partial<JobConfig>;
+export type AddOptions = Schedule & Partial<JobConfig> & { unique?: string };
+
+export type AddResult = { created: true; id: string } | { created: false };
 
 export class Hydra {
     private readonly pool: Pool;
@@ -74,10 +76,15 @@ export class Hydra {
         this.registry.register(job);
     }
 
-    async add<J extends JobClass>(job: J, payload: PayloadOf<J>, options: AddOptions = {}) {
+    async add<J extends JobClass>(
+        job: J,
+        payload: PayloadOf<J>,
+        options: AddOptions = {},
+    ): Promise<AddResult> {
         const config = this.resolve(job, payload, options);
+        const uniqueKey = options.unique ?? job.uniqueKey?.({ payload }) ?? null;
 
-        return this.store.insertJob({
+        const id = await this.store.insertJob({
             name: job.jobName,
             queue: config.queue,
             priority: config.priority,
@@ -86,7 +93,11 @@ export class Hydra {
             payload,
             runAt: options.runAt ?? null,
             delayMs: options.delay === undefined ? 0 : toMs(options.delay),
+            uniqueKey,
+            uniqueUntil: uniqueKey === null ? null : 'finished',
         });
+
+        return id === null ? { created: false } : { created: true, id };
     }
 
     private resolve<J extends JobClass>(
