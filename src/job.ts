@@ -2,6 +2,9 @@ import type { Duration } from './duration.ts';
 import type { AddContext, JobContext, JsonValue } from './types.ts';
 
 export abstract class Job<TPayload extends JsonValue = JsonValue> {
+    // type-only: keeps TPayload in the instance type so PayloadOf can infer it
+    declare private readonly payloadType: TPayload;
+
     abstract handle(payload: TPayload, context: JobContext): Promise<void>;
 }
 
