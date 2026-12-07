@@ -37,6 +37,12 @@ export type AddOptions = Schedule & Partial<JobConfig> & { unique?: string };
 
 export type AddResult = { created: true; id: string } | { created: false };
 
+function assertInteger(name: string, value: number, min: number, max: number): void {
+    if (!Number.isInteger(value) || value < min || value > max) {
+        throw new RangeError(`${name} must be an integer between ${min} and ${max}, got ${value}`);
+    }
+}
+
 export class Hydra {
     private readonly pool: Pool;
     private readonly ownsPool: boolean;
@@ -82,14 +88,19 @@ export class Hydra {
         options: AddOptions = {},
     ): Promise<AddResult> {
         const config = this.resolve(job, payload, options);
+        const timeoutMs = toMs(config.timeout);
         const uniqueKey = options.unique ?? job.uniqueKey?.({ payload }) ?? null;
+
+        assertInteger('priority', config.priority, 0, 9);
+        assertInteger('attempts', config.attempts, 1, 32_767);
+        assertInteger('timeout', timeoutMs, 1, 2_147_483_647);
 
         const id = await this.store.insertJob({
             name: job.jobName,
             queue: config.queue,
             priority: config.priority,
             maxAttempts: config.attempts,
-            timeoutMs: toMs(config.timeout),
+            timeoutMs,
             payload,
             runAt: options.runAt ?? null,
             delayMs: options.delay === undefined ? 0 : toMs(options.delay),

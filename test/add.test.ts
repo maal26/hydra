@@ -140,6 +140,27 @@ test('add rejects an invalid duration before touching the database', async () =>
     await assert.rejects(hydra.add(SendEmail, { to: 'a@b.com' }, { delay: '30 s' }), TypeError);
 });
 
+test('add rejects values outside the allowed range', async () => {
+    const payload = { to: 'a@b.com' };
+
+    await assert.rejects(hydra.add(SendEmail, payload, { priority: 10 }), RangeError);
+    await assert.rejects(hydra.add(SendEmail, payload, { priority: -1 }), RangeError);
+    await assert.rejects(hydra.add(SendEmail, payload, { priority: 1.5 }), RangeError);
+    await assert.rejects(hydra.add(SendEmail, payload, { attempts: 0 }), RangeError);
+    await assert.rejects(hydra.add(SendEmail, payload, { timeout: 0 }), RangeError);
+    await assert.rejects(hydra.add(SendEmail, payload, { timeout: '30d' }), RangeError);
+});
+
+test('add accepts the edges of the allowed range', async () => {
+    const payload = { to: 'a@b.com' };
+
+    const highest = await hydra.add(SendEmail, payload, { priority: 0, attempts: 1 });
+    const lowest = await hydra.add(SendEmail, payload, { priority: 9, timeout: '24d' });
+
+    assert.equal(highest.created, true);
+    assert.equal(lowest.created, true);
+});
+
 test('add rejects a payload of the wrong type at compile time', () => {
     const typeOnly = () => {
         // @ts-expect-error
