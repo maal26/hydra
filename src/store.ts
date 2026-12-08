@@ -14,6 +14,15 @@ export type NewJob = {
     uniqueUntil: 'started' | 'finished' | null;
 };
 
+export type ClaimedJob = {
+    id: string;
+    name: string;
+    payload: JsonValue;
+    attempt: number;
+    maxAttempts: number;
+    timeoutMs: number;
+};
+
 export class Store {
     private readonly pool: Pool;
 
@@ -44,5 +53,30 @@ export class Store {
         );
 
         return result.rows[0]?.id ?? null;
+    }
+
+    async claimJob(queues: string[], leaseMs: number): Promise<ClaimedJob | null> {
+        const result = await this.pool.query<ClaimedJob>(
+            `
+        UPDATE jobs
+        SET state = 'running',
+            attempt = attempt + 1,
+            locked_until = now() + $2 * interval '1 millisecond'
+        WHERE id = (
+            SELECT id
+            FROM jobs
+            WHERE state = 'available'
+            AND queue = ANY($1)
+            AND run_at <= now()
+            ORDER BY priority, run_at, id
+            LIMIT 1
+            FOR UPDATE SKIP LOCKED
+        )
+        RETURNING id, name, payload, attempt, max_attempts AS "maxAttempts", timeout_ms AS "timeoutMs"
+        `,
+            [queues, leaseMs],
+        );
+
+        return result.rows[0] ?? null;
     }
 }
