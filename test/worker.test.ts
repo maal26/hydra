@@ -1,5 +1,6 @@
 import assert from 'node:assert/strict';
 import test, { after, beforeEach } from 'node:test';
+import { setTimeout as sleep } from 'node:timers/promises';
 import { Pool } from 'pg';
 import { Job } from '../src/job.ts';
 import { JobRegistry } from '../src/registry.ts';
@@ -30,19 +31,48 @@ class Explode extends Job<{ to: string }> {
     }
 }
 
+const slow = { started: false, finished: false };
+
+class Slow extends Job<{ to: string }> {
+    static jobName = 'test-worker-slow';
+
+    async handle() {
+        slow.started = true;
+        await sleep(100);
+        slow.finished = true;
+    }
+}
+
 const pool = new Pool({ connectionString: process.env.DATABASE_URL });
 const store = new Store(pool);
 const registry = new JobRegistry();
 
 registry.register(RecordEmail);
 registry.register(Explode);
+registry.register(Slow);
 
-const worker = new Worker(store, registry, { queues: [QUEUE], leaseMs: 30_000 });
+function createWorker(pollIntervalMs = 20): Worker {
+    return new Worker(store, registry, { queues: [QUEUE], leaseMs: 30_000, pollIntervalMs });
+}
+
+const worker = createWorker();
 
 async function deleteTestJobs(): Promise<void> {
     await pool.query('DELETE FROM jobs WHERE name = ANY($1)', [
-        [RecordEmail.jobName, Explode.jobName, UNKNOWN_JOB],
+        [RecordEmail.jobName, Explode.jobName, Slow.jobName, UNKNOWN_JOB],
     ]);
+}
+
+async function waitFor(condition: () => boolean | Promise<boolean>): Promise<void> {
+    const deadline = Date.now() + 2_000;
+
+    while (!(await condition())) {
+        if (Date.now() > deadline) {
+            assert.fail('condition was not met in time');
+        }
+
+        await sleep(10);
+    }
 }
 
 async function insert(name: string, payload: JsonValue = { to: 'a@b.com' }): Promise<string> {
@@ -76,6 +106,8 @@ async function stateOf(id: string): Promise<string> {
 
 beforeEach(async () => {
     received.length = 0;
+    slow.started = false;
+    slow.finished = false;
     await deleteTestJobs();
 });
 
@@ -143,4 +175,89 @@ test('processNext handles one job per call, in order', async () => {
         ['first@b.com', 'second@b.com'],
     );
     assert.equal(await worker.processNext(), false);
+});
+
+test('start processes the jobs already waiting in the queue', async (t) => {
+    const looping = createWorker();
+    t.after(() => looping.stop());
+
+    const ids = [
+        await insert(RecordEmail.jobName),
+        await insert(RecordEmail.jobName),
+        await insert(RecordEmail.jobName),
+    ];
+
+    await looping.start();
+    await waitFor(() => received.length === 3);
+    await looping.stop();
+
+    for (const id of ids) {
+        assert.equal(await stateOf(id), 'completed');
+    }
+});
+
+test('start picks up a job added while the queue was empty', async (t) => {
+    const looping = createWorker();
+    t.after(() => looping.stop());
+
+    await looping.start();
+    await sleep(50);
+
+    const id = await insert(RecordEmail.jobName);
+
+    await waitFor(async () => (await stateOf(id)) === 'completed');
+});
+
+test('stop waits for the running job to finish', async (t) => {
+    const looping = createWorker();
+    t.after(() => looping.stop());
+
+    const id = await insert(Slow.jobName);
+
+    await looping.start();
+    await waitFor(() => slow.started);
+    await looping.stop();
+
+    assert.equal(slow.finished, true);
+    assert.equal(await stateOf(id), 'completed');
+});
+
+test('stop interrupts the poll sleep instead of waiting for it', async (t) => {
+    const looping = createWorker(60_000);
+    t.after(() => looping.stop());
+
+    await looping.start();
+    await sleep(50);
+
+    const startedAt = Date.now();
+    await looping.stop();
+
+    assert.ok(Date.now() - startedAt < 1_000);
+});
+
+test('a stopped worker does not process new jobs', async (t) => {
+    const looping = createWorker();
+    t.after(() => looping.stop());
+
+    await looping.start();
+    await looping.stop();
+
+    const id = await insert(RecordEmail.jobName);
+
+    await sleep(100);
+
+    assert.equal(await stateOf(id), 'available');
+});
+
+test('a worker can be started again after being stopped', async (t) => {
+    const looping = createWorker();
+    t.after(() => looping.stop());
+
+    await looping.start();
+    await looping.stop();
+    await looping.start();
+
+    const id = await insert(RecordEmail.jobName);
+
+    await waitFor(async () => (await stateOf(id)) === 'completed');
 });
