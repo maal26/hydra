@@ -3,6 +3,7 @@ import { JobRegistry } from './registry.ts';
 import type { JobClass, PayloadOf } from './job.ts';
 import { toMs, type Duration } from './duration.ts';
 import { Store } from './store.ts';
+import { Worker, type WorkerOptions } from './worker.ts';
 
 type ConnectionOptions =
     | { connectionString: string; pool?: never }
@@ -124,5 +125,9 @@ export class Hydra {
             attempts: options.attempts ?? job.attempts?.(context) ?? this.defaults.attempts,
             timeout: options.timeout ?? job.timeout?.(context) ?? this.defaults.timeout,
         };
+    }
+
+    worker(options: WorkerOptions): Worker {
+        return new Worker(this.store, this.registry, options);
     }
 }
