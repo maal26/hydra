@@ -79,4 +79,26 @@ export class Store {
 
         return result.rows[0] ?? null;
     }
+
+    async completeJob(id: string): Promise<void> {
+        await this.pool.query(
+            `
+        UPDATE jobs
+        SET state = 'completed', finished_at = now(), locked_until = NULL
+        WHERE id = $1 AND state = 'running'
+        `,
+            [id],
+        );
+    }
+
+    async failJob(id: string): Promise<void> {
+        await this.pool.query(
+            `
+        UPDATE jobs
+        SET state = 'failed', finished_at = now(), locked_until = NULL
+        WHERE id = $1 AND state = 'running'
+        `,
+            [id],
+        );
+    }
 }

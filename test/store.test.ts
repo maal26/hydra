@@ -41,6 +41,17 @@ function minutesAgo(minutes: number): Date {
     return new Date(Date.now() - minutes * 60_000);
 }
 
+type Outcome = { state: string; finished_at: Date | null; locked_until: Date | null };
+
+async function outcomeOf(id: string): Promise<Outcome> {
+    const result = await pool.query<Outcome>(
+        'SELECT state, finished_at, locked_until FROM jobs WHERE id = $1',
+        [id],
+    );
+
+    return result.rows[0];
+}
+
 beforeEach(deleteTestJobs);
 
 after(async () => {
@@ -155,4 +166,60 @@ test('concurrent claims never return the same job', async () => {
     assert.equal(ids.length, total);
     assert.equal(new Set(ids).size, total);
     assert.deepEqual([...ids].sort(), [...inserted].sort());
+});
+
+test('completeJob finishes a running job and releases the lease', async () => {
+    const id = await insert();
+    await store.claimJob([QUEUE], LEASE_MS);
+
+    await store.completeJob(id);
+
+    const outcome = await outcomeOf(id);
+
+    assert.equal(outcome.state, 'completed');
+    assert.notEqual(outcome.finished_at, null);
+    assert.equal(outcome.locked_until, null);
+});
+
+test('failJob finishes a running job as failed and releases the lease', async () => {
+    const id = await insert();
+    await store.claimJob([QUEUE], LEASE_MS);
+
+    await store.failJob(id);
+
+    const outcome = await outcomeOf(id);
+
+    assert.equal(outcome.state, 'failed');
+    assert.notEqual(outcome.finished_at, null);
+    assert.equal(outcome.locked_until, null);
+});
+
+test('completeJob and failJob ignore a job that is not running', async () => {
+    const id = await insert();
+
+    await store.completeJob(id);
+    await store.failJob(id);
+
+    const outcome = await outcomeOf(id);
+
+    assert.equal(outcome.state, 'available');
+    assert.equal(outcome.finished_at, null);
+});
+
+test('failJob does not overwrite a job that already completed', async () => {
+    const id = await insert();
+    await store.claimJob([QUEUE], LEASE_MS);
+    await store.completeJob(id);
+
+    await store.failJob(id);
+
+    assert.equal((await outcomeOf(id)).state, 'completed');
+});
+
+test('a finished job is never claimed again', async () => {
+    const id = await insert();
+    await store.claimJob([QUEUE], LEASE_MS);
+    await store.completeJob(id);
+
+    assert.equal(await store.claimJob([QUEUE], LEASE_MS), null);
 });
